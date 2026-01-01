@@ -1,0 +1,14 @@
+# render.yaml - Render Blueprint 설정
+# GitHub 저장소 루트에 이 파일이 있으면 자동 감지됨
+
+services:
+  - type: web
+    name: lotto-calculator
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+    autoDeploy: true

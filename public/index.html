@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로또 당첨금 실수령액 계산기</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 30px 15px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.25);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            padding: 25px;
+            text-align: center;
+            color: white;
+        }
+        .header h1 { font-size: 26px; margin-bottom: 8px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+        .content { padding: 25px; }
+        
+        .select-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .select-section label { font-size: 16px; font-weight: 600; color: #333; }
+        input[type="number"] {
+            padding: 10px 14px;
+            font-size: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            width: 110px;
+        }
+        input:focus { outline: none; border-color: #667eea; }
+        .btn {
+            padding: 10px 20px;
+            font-size: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+        .btn-secondary:hover { background: #e0e0e0; }
+
+        .quick-buttons { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .quick-btn {
+            padding: 6px 14px;
+            font-size: 13px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .quick-btn:hover { background: #dee2e6; }
+
+        .status { padding: 12px; border-radius: 8px; margin-bottom: 15px; display: none; font-size: 14px; }
+        .status.loading { display: flex; align-items: center; gap: 10px; background: #e3f2fd; color: #1565c0; }
+        .status.error { display: block; background: #ffebee; color: #c62828; }
+        .status.success { display: block; background: #e8f5e9; color: #2e7d32; }
+
+        .spinner {
+            width: 18px; height: 18px;
+            border: 3px solid #90caf9;
+            border-top-color: #1565c0;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .round-info {
+            background: #f8f9fa;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        .round-info h3 { color: #333; margin-bottom: 8px; font-size: 18px; }
+        .round-meta { font-size: 13px; color: #666; margin-bottom: 10px; }
+
+        .balls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .ball {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: white; font-size: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .ball.n1-10 { background: #fbc400; }
+        .ball.n11-20 { background: #69c8f2; }
+        .ball.n21-30 { background: #ff7272; }
+        .ball.n31-40 { background: #aaa; }
+        .ball.n41-45 { background: #b0d840; }
+        .ball.bonus { border: 3px solid #f5576c; }
+        .plus { margin: 0 8px; color: #999; font-size: 18px; }
+
+        .feature-card {
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 2px solid;
+        }
+        .feature-card.best { background: #fffbeb; border-color: #f59e0b; }
+        .feature-card.worst { background: #fef2f2; border-color: #ef4444; }
+        .feature-card.solo { background: #ecfdf5; border-color: #10b981; }
+        .feature-card.default { background: #eff6ff; border-color: #3b82f6; }
+        .feature-card h4 { font-size: 15px; color: #333; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .feature-card .basis { font-size: 11px; color: #888; margin-left: auto; }
+        .feature-card p { color: #555; font-size: 14px; line-height: 1.6; }
+
+        .result-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .result-table th, .result-table td { padding: 12px 8px; text-align: right; border-bottom: 1px solid #eee; }
+        .result-table th { background: #667eea; color: white; text-align: center; }
+        .result-table th:first-child, .result-table td:first-child { text-align: center; }
+        .result-table tbody tr:hover { background: #f8f9fa; }
+        .rank-1 td:first-child { background: linear-gradient(135deg, #ffd700, #ffb700); font-weight: bold; }
+        .rank-2 td:first-child { background: linear-gradient(135deg, #c0c0c0, #a8a8a8); font-weight: bold; }
+        .rank-3 td:first-child { background: linear-gradient(135deg, #cd7f32, #b87333); color: white; font-weight: bold; }
+        .rank-4 td:first-child, .rank-5 td:first-child { background: #e9ecef; }
+        .net-amount { color: #f5576c; font-weight: bold; }
+
+        .stats-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 16px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .stats-header h2 { font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .history-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+        .history-btn {
+            padding: 6px 14px;
+            font-size: 13px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .history-btn:hover { background: rgba(255,255,255,0.3); }
+        .history-btn.active { background: white; color: #667eea; font-weight: bold; }
+        .history-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; padding: 20px; }
+        .stat-card {
+            padding: 16px;
+            border-radius: 10px;
+            border: 2px solid #e5e7eb;
+            background: white;
+        }
+        .stat-card.highlight { border-color: #667eea; background: #f5f3ff; }
+        .stat-card h5 { font-size: 14px; color: #666; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+        .stat-card .value { font-size: 20px; font-weight: bold; color: #333; margin-bottom: 8px; }
+        .stat-card .detail { font-size: 12px; color: #888; line-height: 1.6; }
+        .stat-card .detail strong { color: #555; }
+
+        .cache-info {
+            font-size: 12px;
+            color: #888;
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+
+        .tax-info {
+            margin-top: 20px;
+            padding: 18px;
+            background: #fefce8;
+            border: 1px solid #fbbf24;
+            border-radius: 12px;
+        }
+        .tax-info h4 { color: #92400e; margin-bottom: 10px; font-size: 15px; }
+        .tax-info ul { color: #a16207; font-size: 13px; line-height: 1.8; padding-left: 18px; }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 20px; }
+            .content { padding: 15px; }
+            .result-table { font-size: 11px; }
+            .result-table th, .result-table td { padding: 8px 4px; }
+            .ball { width: 32px; height: 32px; font-size: 13px; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 메인 카드 -->
+        <div class="card">
+            <div class="header">
+                <h1>🎱 로또 당첨금 실수령액 계산기</h1>
+                <p>1~5등 전체 당첨 정보 • 역대 통계 • 회차별 특징 분석</p>
+            </div>
+            <div class="content">
+                <div class="select-section">
+                    <label>회차 입력:</label>
+                    <input type="number" id="roundInput" min="1" placeholder="회차">
+                    <button class="btn btn-primary" id="searchBtn">조회</button>
+                    <button class="btn btn-secondary" id="latestBtn">최신 회차</button>
+                </div>
+                <div class="quick-buttons">
+                    <span style="color:#666;font-size:13px;">빠른선택:</span>
+                    <button class="quick-btn" data-offset="0">이번주</button>
+                    <button class="quick-btn" data-offset="1">지난주</button>
+                    <button class="quick-btn" data-offset="2">2주 전</button>
+                    <button class="quick-btn" data-offset="3">3주 전</button>
+                </div>
+                <div class="status" id="status"></div>
+                <div id="roundInfo" style="display:none;"></div>
+                <div id="featureCard" style="display:none;"></div>
+                <table class="result-table" id="resultTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>등수</th>
+                            <th>총 당첨금</th>
+                            <th>당첨 게임수</th>
+                            <th>1게임당 당첨금</th>
+                            <th>1게임당 실수령액</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 역대 통계 카드 -->
+        <div class="card">
+            <div class="stats-header">
+                <h2>📊 역대 1등 실수령액 통계</h2>
+                <div class="history-buttons">
+                    <button class="history-btn active" data-count="10">10회차</button>
+                    <button class="history-btn" data-count="50">50회차</button>
+                    <button class="history-btn" data-count="100">100회차</button>
+                    <button class="history-btn" data-count="500">500회차</button>
+                </div>
+            </div>
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card" id="statMax">
+                    <h5>🏆 역대 최고</h5>
+                    <div class="value">-</div>
+                    <div class="detail">데이터 로딩 중...</div>
+                </div>
+                <div class="stat-card" id="statMin">
+                    <h5>📉 역대 최저</h5>
+                    <div class="value">-</div>
+                    <div class="detail">데이터 로딩 중...</div>
+                </div>
+                <div class="stat-card" id="statAvg">
+                    <h5>📊 전체 평균</h5>
+                    <div class="value">-</div>
+                    <div class="detail">데이터 로딩 중...</div>
+                </div>
+            </div>
+            <div class="cache-info" id="cacheInfo">💾 캐시: 로딩 중...</div>
+        </div>
+
+        <!-- 세금 안내 -->
+        <div class="card">
+            <div class="content">
+                <div class="tax-info">
+                    <h4>💡 세금 계산 기준</h4>
+                    <ul>
+                        <li><strong>3억 원 이하:</strong> 당첨금의 22% (소득세 20% + 지방소득세 2%)</li>
+                        <li><strong>3억 원 초과분:</strong> 초과분의 33% (소득세 30% + 지방소득세 3%)</li>
+                        <li><strong>200만원 이하 (4등/5등):</strong> 비과세</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // =====================================================
+    // 설정
+    // =====================================================
+    const CONFIG = {
+        API_BASE: '/api',
+        TAX_THRESHOLD: 300000000,
+        TAX_FREE_LIMIT: 2000000,
+        LOW_TAX_RATE: 0.22,
+        HIGH_TAX_RATE: 0.33
+    };
+
+    // 상태 관리
+    let latestRound = null;
+    let currentHistoryCount = 10;
+    let currentRoundData = null;
+    let historicalStats = null;
+    let isLoading = false;
+
+    // =====================================================
+    // 세금 계산 (클라이언트용)
+    // =====================================================
+    function calculateTax(amount) {
+        if (amount <= 0) return { tax: 0, netAmount: 0 };
+        if (amount <= CONFIG.TAX_FREE_LIMIT) return { tax: 0, netAmount: amount };
+        
+        let tax;
+        if (amount <= CONFIG.TAX_THRESHOLD) {
+            tax = Math.floor(amount * CONFIG.LOW_TAX_RATE);
+        } else {
+            tax = Math.floor(CONFIG.TAX_THRESHOLD * CONFIG.LOW_TAX_RATE) +
+                  Math.floor((amount - CONFIG.TAX_THRESHOLD) * CONFIG.HIGH_TAX_RATE);
+        }
+        return { tax, netAmount: amount - tax };
+    }
+
+    // =====================================================
+    // 포맷팅
+    // =====================================================
+    function formatNumber(num) { return num?.toLocaleString('ko-KR') || '0'; }
+    function formatCurrency(amt) { return formatNumber(amt) + '원'; }
+    function formatBillion(amt) {
+        const b = amt / 100000000;
+        return b >= 1 ? `${b.toFixed(1)}억원` : `${Math.round(amt / 10000).toLocaleString()}만원`;
+    }
+    function getBallClass(n) {
+        if (n <= 10) return 'n1-10';
+        if (n <= 20) return 'n11-20';
+        if (n <= 30) return 'n21-30';
+        if (n <= 40) return 'n31-40';
+        return 'n41-45';
+    }
+
+    // =====================================================
+    // UI 함수
+    // =====================================================
+    function showStatus(msg, type) {
+        const el = document.getElementById('status');
+        el.className = 'status ' + type;
+        el.innerHTML = type === 'loading' ? `<div class="spinner"></div><span>${msg}</span>` : msg;
+    }
+    function hideStatus() { document.getElementById('status').className = 'status'; }
+
+    function setButtonsDisabled(disabled) {
+        document.getElementById('searchBtn').disabled = disabled;
+        document.querySelectorAll('.history-btn').forEach(btn => btn.disabled = disabled);
+    }
+
+    function renderRoundInfo(data) {
+        const nums = [data.drwtNo1, data.drwtNo2, data.drwtNo3, data.drwtNo4, data.drwtNo5, data.drwtNo6];
+        const balls = nums.map(n => `<div class="ball ${getBallClass(n)}">${n}</div>`).join('');
+        
+        document.getElementById('roundInfo').innerHTML = `
+            <div class="round-info">
+                <h3>제 ${data.drwNo}회 당첨결과</h3>
+                <div class="round-meta">추첨일: ${data.drwNoDate} | 총 판매금액: ${formatCurrency(data.totSellamnt)}</div>
+                <div class="balls">
+                    ${balls}
+                    <span class="plus">+</span>
+                    <div class="ball ${getBallClass(data.bnusNo)} bonus">${data.bnusNo}</div>
+                </div>
+            </div>
+        `;
+        document.getElementById('roundInfo').style.display = 'block';
+    }
+
+    function renderFeatureCard(summary, totalRounds) {
+        if (!summary) {
+            document.getElementById('featureCard').style.display = 'none';
+            return;
+        }
+        const typeClass = ['best','worst','solo'].includes(summary.type) ? summary.type : 'default';
+        document.getElementById('featureCard').innerHTML = `
+            <div class="feature-card ${typeClass}">
+                <h4><span>${summary.emoji}</span> 이 회차의 특징 <span class="basis">최근 ${totalRounds}회차 기준</span></h4>
+                <p>${summary.message}</p>
+            </div>
+        `;
+        document.getElementById('featureCard').style.display = 'block';
+    }
+
+    function renderPrizeTable(data) {
+        let html = '';
+        for (let rank = 1; rank <= 5; rank++) {
+            const p = data.prizes?.[rank];
+            if (!p) continue;
+            const { netAmount } = calculateTax(p.perPerson);
+            const isTaxFree = p.perPerson <= CONFIG.TAX_FREE_LIMIT;
+            html += `
+                <tr class="rank-${rank}">
+                    <td>${rank}등</td>
+                    <td>${formatCurrency(p.totalPrize)}</td>
+                    <td>${formatNumber(p.winners)}게임</td>
+                    <td>${formatCurrency(p.perPerson)}</td>
+                    <td class="net-amount">${formatCurrency(netAmount)}${isTaxFree ? ' <small style="color:#999">(비과세)</small>' : ''}</td>
+                </tr>
+            `;
+        }
+        document.getElementById('resultBody').innerHTML = html;
+        document.getElementById('resultTable').style.display = 'table';
+    }
+
+    function renderStats(stats, currentRound) {
+        if (!stats) return;
+
+        const maxCard = document.getElementById('statMax');
+        maxCard.className = 'stat-card' + (currentRound === stats.max?.round ? ' highlight' : '');
+        maxCard.innerHTML = `
+            <h5>🏆 역대 최고</h5>
+            <div class="value">${formatBillion(stats.max?.netAmount || 0)}</div>
+            <div class="detail">
+                <strong>${stats.max?.round || '-'}회차</strong><br>
+                당첨자 ${stats.max?.winners || 0}명<br>
+                세전: ${formatBillion(stats.max?.prizeBeforeTax || 0)}
+            </div>
+        `;
+
+        const minCard = document.getElementById('statMin');
+        minCard.className = 'stat-card' + (currentRound === stats.min?.round ? ' highlight' : '');
+        minCard.innerHTML = `
+            <h5>📉 역대 최저</h5>
+            <div class="value">${formatBillion(stats.min?.netAmount || 0)}</div>
+            <div class="detail">
+                <strong>${stats.min?.round || '-'}회차</strong><br>
+                당첨자 ${stats.min?.winners || 0}명<br>
+                세전: ${formatBillion(stats.min?.prizeBeforeTax || 0)}
+            </div>
+        `;
+
+        document.getElementById('statAvg').innerHTML = `
+            <h5>📊 전체 평균</h5>
+            <div class="value">${formatBillion(stats.average || 0)}</div>
+            <div class="detail">
+                최근 ${stats.totalRounds || 0}회차 기준<br>
+                평균 당첨자 ${Math.round(stats.avgWinners || 0)}명
+            </div>
+        `;
+    }
+
+    function updateCacheInfo(cacheSize) {
+        document.getElementById('cacheInfo').textContent = `💾 캐시: ${cacheSize}개 회차 저장됨 (서버 측 파일 캐시 활용)`;
+    }
+
+    // =====================================================
+    // API 호출 (벌크 API 활용)
+    // =====================================================
+    async function fetchRound(round) {
+        const res = await fetch(`${CONFIG.API_BASE}/lotto/${round}`);
+        const data = await res.json();
+        if (data.returnValue !== 'success') throw new Error(data.error || '데이터 없음');
+        return data;
+    }
+
+    async function fetchStats(count) {
+        const res = await fetch(`${CONFIG.API_BASE}/stats?count=${count}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || '통계 조회 실패');
+        updateCacheInfo(data.cacheSize);
+        return data.stats;
+    }
+
+    async function fetchLatestRound() {
+        const res = await fetch(`${CONFIG.API_BASE}/latest/round`);
+        const data = await res.json();
+        updateCacheInfo(data.cacheSize);
+        return data.latestRound;
+    }
+
+    // =====================================================
+    // 회차 특징 생성 (클라이언트)
+    // =====================================================
+    function generateSummary(data, stats) {
+        if (!data || !stats) return null;
+
+        const prize = data.prizes?.[1] || { winners: data.firstPrzwnerCo, perPerson: data.firstWinamnt };
+        const { netAmount } = calculateTax(prize.perPerson);
+        const winners = prize.winners;
+        const ratio = netAmount / stats.average;
+        const winnersRatio = winners / stats.avgWinners;
+
+        if (data.drwNo === stats.max?.round) {
+            return { type: 'best', emoji: '🏆', message: `이 회차는 역대 최고 1등 실수령액을 기록한 회차입니다! 당첨자 ${winners}명이 각각 약 ${formatBillion(netAmount)}을 수령했습니다.` };
+        }
+        if (data.drwNo === stats.min?.round) {
+            return { type: 'worst', emoji: '📉', message: `이 회차는 역대 최저 1등 실수령액을 기록했습니다. 당첨자가 ${winners}명으로 많아 1인당 금액이 낮았습니다.` };
+        }
+        if (winners === 1) {
+            return { type: 'solo', emoji: '🎯', message: `1등 당첨자가 단 1명이라 역대급 실수령액을 기록했습니다! 약 ${formatBillion(netAmount)}을 혼자 가져갔습니다.` };
+        }
+        if (winnersRatio >= 2) {
+            return { type: 'crowded', emoji: '👥', message: `이 회차는 1등 당첨자가 ${winners}명으로 평균(${Math.round(stats.avgWinners)}명)의 ${winnersRatio.toFixed(1)}배나 되어, 실수령액이 평균보다 낮았습니다.` };
+        }
+        if (ratio >= 0.9 && ratio <= 1.1) {
+            return { type: 'average', emoji: '📊', message: `이 회차는 평균적인 수준의 1등 실수령액(약 ${formatBillion(netAmount)})을 기록했습니다.` };
+        }
+        if (ratio > 1.1) {
+            return { type: 'above', emoji: '📈', message: `이 회차는 1등 실수령액이 평균보다 ${Math.round((ratio-1)*100)}% 높았습니다. 당첨자 ${winners}명이 각각 약 ${formatBillion(netAmount)}을 수령했습니다.` };
+        }
+        return { type: 'below', emoji: '📉', message: `이 회차는 1등 실수령액이 평균보다 ${Math.round((1-ratio)*100)}% 낮았습니다. 당첨자가 ${winners}명으로 다소 많았기 때문입니다.` };
+    }
+
+    // =====================================================
+    // 메인 기능
+    // =====================================================
+    async function search() {
+        const round = parseInt(document.getElementById('roundInput').value);
+        if (!round || round < 1) {
+            showStatus('❌ 유효한 회차 번호를 입력하세요.', 'error');
+            return;
+        }
+        if (latestRound && round > latestRound) {
+            showStatus(`❌ 아직 추첨되지 않은 회차입니다. (최신: ${latestRound}회)`, 'error');
+            return;
+        }
+
+        showStatus('데이터를 불러오는 중...', 'loading');
+        setButtonsDisabled(true);
+
+        try {
+            currentRoundData = await fetchRound(round);
+            
+            hideStatus();
+            renderRoundInfo(currentRoundData);
+            renderPrizeTable(currentRoundData);
+            
+            const summary = generateSummary(currentRoundData, historicalStats);
+            renderFeatureCard(summary, historicalStats?.totalRounds);
+            renderStats(historicalStats, currentRoundData.drwNo);
+
+            showStatus(`✅ ${round}회차 조회 완료!`, 'success');
+        } catch (err) {
+            showStatus(`❌ ${err.message}`, 'error');
+        } finally {
+            setButtonsDisabled(false);
+        }
+    }
+
+    async function changeHistoryCount(count) {
+        if (isLoading) return;
+        
+        currentHistoryCount = count;
+        document.querySelectorAll('.history-btn').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.count) === count);
+        });
+
+        isLoading = true;
+        setButtonsDisabled(true);
+        showStatus(`${count}회차 통계 로딩 중... (서버 캐시 활용)`, 'loading');
+
+        try {
+            // 서버에서 통계 가져오기 (벌크 API + 캐싱)
+            historicalStats = await fetchStats(count);
+            
+            renderStats(historicalStats, currentRoundData?.drwNo);
+            
+            if (currentRoundData) {
+                const summary = generateSummary(currentRoundData, historicalStats);
+                renderFeatureCard(summary, historicalStats.totalRounds);
+            }
+
+            hideStatus();
+        } catch (err) {
+            showStatus(`❌ ${err.message}`, 'error');
+        } finally {
+            isLoading = false;
+            setButtonsDisabled(false);
+        }
+    }
+
+    async function init() {
+        try {
+            latestRound = await fetchLatestRound();
+            document.getElementById('roundInput').value = latestRound;
+            document.getElementById('roundInput').placeholder = `1 ~ ${latestRound}`;
+
+            // 초기 통계 로드 (10회차)
+            showStatus('초기 데이터 로딩 중...', 'loading');
+            historicalStats = await fetchStats(10);
+            renderStats(historicalStats, null);
+            hideStatus();
+
+            // 최신 회차 조회
+            await search();
+
+            // 이벤트 바인딩
+            document.getElementById('searchBtn').addEventListener('click', search);
+            document.getElementById('latestBtn').addEventListener('click', async () => {
+                latestRound = await fetchLatestRound();
+                document.getElementById('roundInput').value = latestRound;
+                search();
+            });
+            document.getElementById('roundInput').addEventListener('keypress', e => {
+                if (e.key === 'Enter') search();
+            });
+            document.querySelectorAll('.quick-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('roundInput').value = latestRound - parseInt(btn.dataset.offset);
+                    search();
+                });
+            });
+            document.querySelectorAll('.history-btn').forEach(btn => {
+                btn.addEventListener('click', () => changeHistoryCount(parseInt(btn.dataset.count)));
+            });
+        } catch (e) {
+            console.error('Init error:', e);
+            showStatus('❌ 초기화 실패: ' + e.message, 'error');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
